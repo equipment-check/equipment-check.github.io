@@ -103,7 +103,7 @@ textarea{height:80px;resize:none;font-weight:400;font-size:15px}
 <body>
 <div id="app">
 <div class="view on" id="v-load"><div class="center"><h2>Loading...</h2></div></div>
-<div class="view" id="v-bad"><div class="center"><h2>Link not valid</h2><p>Ask the site office for your link.</p></div></div>
+<div class="view" id="v-bad"><div class="center"><h2>Site Equipment Check</h2><p id="bad-msg">Enter your code</p><input class="inp" id="code-in" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your code" style="text-align:center;letter-spacing:3px;text-transform:uppercase;max-width:260px"><button class="submit" style="max-width:260px" onclick="login()">Open</button></div></div>
 
 <div class="view" id="v-home">
 <div class="top"><div><h1 id="h-name">Hello</h1><div class="sub" id="h-proj"></div></div><div class="mode">Fuel mode</div></div>
@@ -440,6 +440,11 @@ function setupInstall(){
     var t = document.createElement("link"); t.rel = "apple-touch-icon"; t.href = mkIcon(180); document.head.appendChild(t);
   } catch(e) {}
 }
+function login(){
+  var v = $("code-in").value.trim().toUpperCase(); if (!v) return;
+  code = v; try { localStorage.setItem("gcode", v); } catch(e) {} go("load"); start();
+}
+$("code-in").addEventListener("keydown", function(e){ if (e.key === "Enter") login(); });
 function start(){
   if (!code) { go("bad"); return; }
   rpc("guard_info", { p_code: code }).then(function(g){
@@ -448,7 +453,7 @@ function start(){
     $("nav-dash").style.display = g.manager ? "flex" : "none";
     $("fab").innerHTML = ICON_FUEL;
     var e = qs.get("e"); if (e) { go("home"); openEq(e.trim()); } else go("home");
-  }).catch(function(){ try { localStorage.removeItem("gcode"); } catch(e) {} go("bad"); });
+  }).catch(function(){ try { localStorage.removeItem("gcode"); } catch(e) {} code = ""; $("bad-msg").textContent = "Code not valid. Try again."; go("bad"); });
 }
 start();
 </script>
