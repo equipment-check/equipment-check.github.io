@@ -222,10 +222,11 @@ Enter Code Manually
 <button data-n="home" onclick="go('home')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
 <button data-n="scan" onclick="go('scan')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan</button>
 <button data-n="hist" onclick="go('hist')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="nv-h">My Scans</span></button>
-<button data-n="dash" id="nav-dash" style="display:none" onclick="go('dash')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
+<button data-n="dash" id="nav-dash" onclick="go('dash')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
 </div>
 <button class="fab" id="fab" onclick="toggleMode()" aria-label="Switch mode"></button>
 <div class="toast" id="toast"></div>
+<div id="mmodal" style="position:absolute;inset:0;background:rgba(15,42,68,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:24px"><div style="background:#fff;border-radius:18px;padding:20px;width:100%;display:flex;flex-direction:column;gap:12px"><div class="sec" style="margin:0">Manager code</div><input class="inp" id="mm-code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" style="text-align:center;letter-spacing:3px;text-transform:uppercase"><div class="anote" id="mm-err"></div><button class="submit" onclick="mgrGo()">Open Dashboard</button><button class="btn" onclick="$('mmodal').style.display='none'">Cancel</button></div></div>
 <div id="modal"><div class="box"><div class="sec" style="margin:0">Equipment code</div><input class="inp" id="m-code" autocapitalize="characters" placeholder="BBCT-001"><button class="submit" onclick="manualGo()">Open</button><button class="btn" onclick="$('modal').classList.remove('on')">Cancel</button></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -250,6 +251,7 @@ function fmt(iso){ return iso ? new Date(iso).toLocaleString("en-GB", { timeZone
 function fmtL(n){ return (Math.round(n * 10) / 10).toLocaleString("en-US") + " L"; }
 
 function go(v){
+  if (v === "dash" && G && !G.manager) { $("mm-code").value = ""; $("mm-err").textContent = ""; $("mmodal").style.display = "flex"; setTimeout(function(){ $("mm-code").focus(); }, 50); return; }
   curView = v;
   ["load","bad","home","scan","eq","fuel","hist","dash"].forEach(function(n){ $("v-" + n).classList.toggle("on", n === v); });
   var showNav = ["home","scan","hist","dash"].indexOf(v) >= 0;
@@ -442,6 +444,13 @@ function setupInstall(){
     var t = document.createElement("link"); t.rel = "apple-touch-icon"; t.href = mkIcon(180); document.head.appendChild(t);
   } catch(e) {}
 }
+function mgrGo(){
+  var v = $("mm-code").value.trim().toUpperCase(); if (!v) return;
+  rpc("guard_info", { p_code: v }).then(function(g){
+    if (!g.manager) { $("mm-err").textContent = "Not a manager code"; return; }
+    code = v; try { localStorage.setItem("gcode", v); } catch(e) {} $("mmodal").style.display = "none"; go("load"); start();
+  }).catch(function(){ $("mm-err").textContent = "Code not valid"; });
+}
 function mgr(on){ $("b-mgr").style.display = on ? "block" : "none"; $("b-open").style.display = on ? "none" : "contents"; }
 function loadProjects(){
   rpc("open_projects", {}).then(function(a){ $("pj-sel").innerHTML = '<option value="">Select project</option>' + a.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join(""); })
@@ -462,7 +471,7 @@ function start(){
   rpc("guard_info", { p_code: code }).then(function(g){
     G = g; setupInstall();
     $("h-name").textContent = g.name === "Guard" ? "Site Guard" : "Hello, " + String(g.name).split(" ")[0]; $("h-proj").textContent = g.project; $("s-proj").textContent = g.project; $("hi-proj").textContent = g.project;
-    $("nav-dash").style.display = g.manager ? "flex" : "none";
+    $("nav-dash").style.display = "flex";
     $("fab").innerHTML = ICON_FUEL;
     var e = qs.get("e"); if (e) { go("home"); openEq(e.trim()); } else go("home");
   }).catch(function(){ try { localStorage.removeItem("gcode"); } catch(e) {} code = ""; $("bad-msg").textContent = $("b-mgr").style.display === "block" ? "Code not valid. Try again." : "Select your project"; loadProjects(); go("bad"); });
