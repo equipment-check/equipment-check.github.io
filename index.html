@@ -103,7 +103,9 @@ textarea{height:80px;resize:none;font-weight:400;font-size:15px}
 <body>
 <div id="app">
 <div class="view on" id="v-load"><div class="center"><h2>Loading...</h2></div></div>
-<div class="view" id="v-bad"><div class="center"><h2>Site Equipment Check</h2><p id="bad-msg">Enter your code</p><input class="inp" id="code-in" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your code" style="text-align:center;letter-spacing:3px;text-transform:uppercase;max-width:260px"><button class="submit" style="max-width:260px" onclick="login()">Open</button></div></div>
+<div class="view" id="v-bad"><div class="center"><h2>Site Equipment Check</h2><p id="bad-msg">Select your project</p>
+<div id="b-open" style="display:contents"><select class="sel2" id="pj-sel" style="max-width:300px"><option value="">Loading...</option></select><button class="submit" style="max-width:300px" onclick="openProject()">Open</button><a href="#" onclick="mgr(true);return false" style="font-size:13px;color:#5B6B7D;margin-top:8px">Manager login</a></div>
+<div id="b-mgr" style="display:none"><input class="inp" id="code-in" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Manager code" style="text-align:center;letter-spacing:3px;text-transform:uppercase;max-width:260px"><button class="submit" style="max-width:260px;margin-top:12px" onclick="login()">Open</button><a href="#" onclick="mgr(false);return false" style="display:block;font-size:13px;color:#5B6B7D;margin-top:12px">Back</a></div></div></div>
 
 <div class="view" id="v-home">
 <div class="top"><div><h1 id="h-name">Hello</h1><div class="sub" id="h-proj"></div></div><div class="mode">Fuel mode</div></div>
@@ -440,20 +442,30 @@ function setupInstall(){
     var t = document.createElement("link"); t.rel = "apple-touch-icon"; t.href = mkIcon(180); document.head.appendChild(t);
   } catch(e) {}
 }
+function mgr(on){ $("b-mgr").style.display = on ? "block" : "none"; $("b-open").style.display = on ? "none" : "contents"; }
+function loadProjects(){
+  rpc("open_projects", {}).then(function(a){ $("pj-sel").innerHTML = '<option value="">Select project</option>' + a.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join(""); })
+    .catch(function(){ $("pj-sel").innerHTML = '<option value="">Connection error</option>'; });
+}
+function openProject(){
+  var v = $("pj-sel").value; if (!v) { toast("Select your project", true); return; }
+  go("load"); rpc("open_guard", { p_project: v }).then(function(c){ code = c; try { localStorage.setItem("gcode", c); } catch(e) {} start(); })
+    .catch(function(e){ $("bad-msg").textContent = e.message; go("bad"); });
+}
 function login(){
   var v = $("code-in").value.trim().toUpperCase(); if (!v) return;
   code = v; try { localStorage.setItem("gcode", v); } catch(e) {} go("load"); start();
 }
 $("code-in").addEventListener("keydown", function(e){ if (e.key === "Enter") login(); });
 function start(){
-  if (!code) { go("bad"); return; }
+  if (!code) { loadProjects(); go("bad"); return; }
   rpc("guard_info", { p_code: code }).then(function(g){
     G = g; setupInstall();
-    $("h-name").textContent = "Hello, " + String(g.name).split(" ")[0]; $("h-proj").textContent = g.project; $("s-proj").textContent = g.project; $("hi-proj").textContent = g.project;
+    $("h-name").textContent = g.name === "Guard" ? "Site Guard" : "Hello, " + String(g.name).split(" ")[0]; $("h-proj").textContent = g.project; $("s-proj").textContent = g.project; $("hi-proj").textContent = g.project;
     $("nav-dash").style.display = g.manager ? "flex" : "none";
     $("fab").innerHTML = ICON_FUEL;
     var e = qs.get("e"); if (e) { go("home"); openEq(e.trim()); } else go("home");
-  }).catch(function(){ try { localStorage.removeItem("gcode"); } catch(e) {} code = ""; $("bad-msg").textContent = "Code not valid. Try again."; go("bad"); });
+  }).catch(function(){ try { localStorage.removeItem("gcode"); } catch(e) {} code = ""; $("bad-msg").textContent = $("b-mgr").style.display === "block" ? "Code not valid. Try again." : "Select your project"; loadProjects(); go("bad"); });
 }
 start();
 </script>
