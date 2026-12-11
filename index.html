@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F2A44">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Equipment Check">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Site Equipment Check</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#DDE3EA;color:#0F2A44;display:flex;justify-content:center;padding:16px}
+#app{width:100%;max-width:400px;height:800px;background:#F4F6F9;border:1px solid #B9C4D0;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+@media (max-width:600px){body{padding:0;background:#F4F6F9}#app{max-width:none;height:100vh;height:100dvh;border:0;border-radius:0}}
+.top{background:#0F2A44;color:#fff;padding:16px 20px 18px;display:flex;align-items:center;gap:6px;min-height:84px;box-shadow:0 2px 8px rgba(0,0,0,.18);flex:none}
+.top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.2px;color:#fff}
+.sub{font-size:14px;color:#E3E9F0;font-weight:500;margin-top:4px}
+.mode{margin-left:auto;display:none;background:#E8710A;color:#fff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px}
+#app.fm .mode{display:block}
+.back{width:44px;height:44px;margin-left:-10px;display:flex;align-items:center;justify-content:center;color:#fff;background:transparent;border:0;cursor:pointer}
+.body{padding:18px 20px;display:flex;flex-direction:column;gap:14px;flex:1;overflow-y:auto}
+.view{display:none;flex-direction:column;flex:1;min-height:0}
+.view.on{display:flex}
+.bigscan{height:200px;border-radius:24px;border:0;background:#F2B233;color:#0F2A44;font-family:inherit;font-weight:700;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;box-shadow:0 10px 24px rgba(242,178,51,.35);flex:none}
+#app.fm .bigscan{background:#E8710A;color:#fff;box-shadow:0 10px 24px rgba(232,113,10,.35)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stats.two{grid-template-columns:repeat(2,1fr)}
+.stat{background:#fff;border:1px solid #E1E6EC;border-radius:14px;padding:12px}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:#5B6B7D}
+.sec{font-size:13px;font-weight:600;margin-bottom:8px}
+.card{background:#fff;border:1px solid #E1E6EC;border-radius:14px;padding:14px 16px}
+.lbl{font-size:12px;color:#5B6B7D;font-weight:500}
+.pill{font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;white-space:nowrap}
+.ok{color:#136B3A;background:#E3F4EA}.out{color:#1D4E89;background:#E3ECF7}.fu{color:#8A4B00;background:#FDEBD3}
+.scan{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.scan .m{flex:1;min-width:0}
+.scan .m b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scan .m span{font-size:13px;color:#5B6B7D}
+.chev{color:#8A99A9;flex:none}
+.list{display:flex;flex-direction:column;gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.f{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.f span:first-child{color:#5B6B7D}
+.f span:last-child{font-weight:600}
+.btn{height:50px;border-radius:14px;border:1.5px solid #0F2A44;background:#fff;color:#0F2A44;font-family:inherit;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;width:100%;flex:none}
+.tog{height:48px;border-radius:12px;border:1.5px solid #C5CED8;background:#fff;color:#0F2A44;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.tog.sel{background:#0F2A44;border-color:#0F2A44;color:#fff}
+.tog.selok{background:#E3F4EA;border-color:#136B3A;color:#136B3A}
+.tog.selbad{background:#FBE4E1;border-color:#B3261E;color:#B3261E}
+.tog.fsel{background:#E8710A;border-color:#E8710A;color:#fff}
+.tog.off{background:#EEF1F4;border-color:#E1E6EC;color:#9AA6B2;cursor:not-allowed;pointer-events:none}
+textarea,.inp{width:100%;border-radius:12px;border:1.5px solid #C5CED8;padding:12px;font-family:inherit;font-size:16px;font-weight:600;background:#fff}
+textarea{height:80px;resize:none;font-weight:400;font-size:15px}
+.foot{padding:10px 20px 14px;flex:none}
+.submit{height:54px;border-radius:14px;border:0;background:#F2B233;color:#0F2A44;font-family:inherit;font-weight:700;font-size:16px;cursor:pointer;width:100%}
+#app.fm .submit.fz{background:#E8710A;color:#fff}
+.submit:disabled{background:#C9D1DA!important;color:#fff!important;cursor:not-allowed}
+#reader{width:100%;border-radius:20px;overflow:hidden;background:#1B2430;height:300px;display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+#reader video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#reader .fr{position:relative;width:170px;height:170px;border:3px solid #fff;border-radius:16px}
+#reader .msg{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#fff;border-top:1px solid #E1E6EC;height:70px;flex:none}
+.nav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-weight:500;font-size:12px;color:#5B6B7D;cursor:pointer}
+.nav button.on{color:#0F2A44;font-weight:700}
+.fab{position:absolute;right:18px;bottom:86px;width:60px;height:60px;border-radius:50%;border:0;background:#E8710A;color:#fff;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:4;box-shadow:0 6px 16px rgba(0,0,0,.28)}
+.fab.show{display:flex}
+#app.fm .fab{background:#0F2A44}
+.fab svg{width:28px;height:28px}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;width:calc(100% - 40px);border-radius:12px;padding:14px;font-size:14px;font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;color:#fff;background:#136B3A;z-index:9}
+.toast.bad{background:#B3261E}
+.toast.show{opacity:1}
+.empty{color:#5B6B7D;font-size:14px;text-align:center;padding:20px 0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg .tog{height:40px;font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:11px;color:#5B6B7D}
+.bars i{display:block;width:100%;border-radius:6px 6px 0 0;background:#0F2A44;min-height:3px}
+#app.fm .bars i{background:#E8710A}
+.rows{display:flex;flex-direction:column}
+.rows .r{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #EDF0F3;font-size:14px}
+.rows .r:first-child{border-top:0}
+.rows .r b{flex:1;min-width:0}
+.rows .r span{color:#5B6B7D;font-size:13px;white-space:nowrap}
+.sel2{height:44px;border-radius:12px;border:1.5px solid #C5CED8;background:#fff;font-family:inherit;font-size:15px;font-weight:600;color:#0F2A44;padding:0 12px;width:100%}
+.fnote{display:none;background:#FBE4E1;color:#B3261E;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600}
+.fnote.on{display:block}
+.anote{font-size:13px;color:#B3261E;font-weight:600;margin-top:8px}
+.anote:empty{display:none}
+#app.nofuel #f-form{opacity:.45;pointer-events:none}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:8px}
+.center h2{margin:0;font-size:22px}
+.center p{margin:0;color:#5B6B7D;font-size:16px}
+#modal{position:absolute;inset:0;background:rgba(15,42,68,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:24px}
+#modal.on{display:flex}
+#modal .box{background:#fff;border-radius:18px;padding:20px;width:100%;display:flex;flex-direction:column;gap:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="view on" id="v-load"><div class="center"><h2>Loading...</h2></div></div>
+<div class="view" id="v-bad"><div class="center"><h2>Link not valid</h2><p>Ask the site office for your link.</p></div></div>
+
+<div class="view" id="v-home">
+<div class="top"><div><h1 id="h-name">Hello</h1><div class="sub" id="h-proj"></div></div><div class="mode">Fuel mode</div></div>
+<div class="body">
+<button class="bigscan" onclick="go('scan')">
+<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>
+Scan QR Code
+</button>
+<div class="stats" id="st-eq">
+<div class="stat"><b style="color:#136B3A" id="n-in">0</b><span>Check In Today</span></div>
+<div class="stat"><b style="color:#B26A00" id="n-act">0</b><span>Active Check In</span></div>
+<div class="stat"><b style="color:#1D4E89" id="n-out">0</b><span>Check Out Today</span></div>
+</div>
+<div class="stats two" id="st-fu" style="display:none">
+<div class="stat"><b style="color:#B25E00" id="n-l">0 L</b><span>Fuel Today</span></div>
+<div class="stat"><b id="n-m">0</b><span>Machines</span></div>
+</div>
+<div><div class="sec" id="rc-t">Recent</div><div class="list" id="recent"></div></div>
+</div>
+</div>
+
+<div class="view" id="v-scan">
+<div class="top"><div><h1>Scan Equipment</h1><div class="sub" id="s-proj"></div></div><div class="mode">Fuel mode</div></div>
+<div class="body">
+<div id="reader"><video id="cam" playsinline muted></video><div class="fr"></div><div class="msg" id="cam-msg">Point the camera at the QR sticker</div></div>
+<label class="btn">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+Scan from Photo<input type="file" accept="image/*" id="photo" style="display:none">
+</label>
+<button class="btn" onclick="manual()">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+Enter Code Manually
+</button>
+</div>
+</div>
+
+<div class="view" id="v-eq">
+<div class="top" style="padding:14px 12px">
+<button class="back" aria-label="Back" onclick="back()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+<h1 style="font-size:18px">Equipment Details</h1>
+</div>
+<div class="body">
+<div class="card" style="display:flex;flex-direction:column;gap:12px">
+<div><div class="lbl" style="font-size:13px" id="e-id"></div><div style="font-size:20px;font-weight:700" id="e-name"></div></div>
+<div class="grid2">
+<div class="f"><span>Project</span><span id="e-proj"></span></div>
+<div class="f"><span>Company</span><span id="e-co"></span></div>
+<div class="f"><span>Plate No.</span><span id="e-pl"></span></div>
+<div class="f"><span>Check In Time</span><span id="e-in">—</span></div>
+<div class="f"><span>Check Out Time</span><span id="e-out">—</span></div>
+<div class="f" style="grid-column:1 / -1"><span>Current Status</span><span id="e-now"></span></div>
+</div>
+</div>
+<div><div class="sec">Action</div><div class="grid2">
+<button class="tog" id="b-in">Check In</button>
+<button class="tog" id="b-out">Check Out</button>
+</div><div class="anote" id="a-note"></div></div>
+<div><div class="sec">Condition</div><div class="grid2">
+<button class="tog selok" id="c-ok" onclick="setC('OK')">OK</button><button class="tog" id="c-is" onclick="setC('Issue')">Issue</button>
+</div></div>
+<div><div class="sec">Remarks</div><textarea id="remarks"></textarea></div>
+</div>
+<div class="foot"><button class="submit" id="e-sub" onclick="submitEq()">Submit</button></div>
+</div>
+
+<div class="view" id="v-fuel">
+<div class="top" style="padding:14px 12px">
+<button class="back" aria-label="Back" onclick="back()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+<h1 style="font-size:18px">Fuel</h1><div class="mode">Fuel mode</div>
+</div>
+<div class="body">
+<div class="card" style="display:flex;flex-direction:column;gap:12px">
+<div><div class="lbl" style="font-size:13px" id="x-id"></div><div style="font-size:20px;font-weight:700" id="x-name"></div></div>
+<div class="grid2">
+<div class="f"><span>Project</span><span id="x-proj"></span></div>
+<div class="f"><span>Company</span><span id="x-co"></span></div>
+<div class="f"><span>Plate No.</span><span id="x-pl"></span></div>
+<div class="f"><span>Current Status</span><span id="x-st"></span></div>
+<div class="f"><span>Entered Site</span><span id="x-en">—</span></div>
+<div class="f"><span>Days on Site</span><span id="x-d">—</span></div>
+<div class="f"><span>Total Fuel</span><span id="x-t">—</span></div>
+<div class="f"><span>Average / Day</span><span id="x-a">—</span></div>
+</div>
+</div>
+<div class="fnote" id="f-note"></div>
+<div id="f-form" style="display:contents"><div><div class="sec">Litres</div>
+<div class="chips" id="chips"><button class="tog" onclick="setL(20)">20</button><button class="tog" onclick="setL(50)">50</button><button class="tog fsel" onclick="setL(100)">100</button><button class="tog" onclick="setL(200)">200</button></div>
+<input class="inp" id="litres" type="number" inputmode="decimal" value="100" oninput="syncChips()" style="margin-top:10px">
+</div>
+<div><div class="sec">Fuel Type</div><div class="grid2">
+<button class="tog fsel" id="t-d" onclick="setT('Diesel')">Diesel</button><button class="tog" id="t-p" onclick="setT('Petrol')">Petrol</button>
+</div></div></div>
+</div>
+<div class="foot"><button class="submit fz" id="f-sub" onclick="saveFuel()">Submit</button></div>
+</div>
+
+<div class="view" id="v-hist">
+<div class="top"><div><h1 id="hi-t">My Scans</h1><div class="sub" id="hi-proj"></div></div><div class="mode">Fuel mode</div></div>
+<div class="body"><div class="list" id="all"></div></div>
+</div>
+
+<div class="view" id="v-dash">
+<div class="top"><div><h1>Dashboard</h1><div class="sub" id="d-sub">Equipment</div></div><div class="mode">Fuel mode</div></div>
+<div class="body">
+<select class="sel2" id="d-proj" onchange="loadDash()" aria-label="Project"><option value="">All Projects</option></select>
+<div class="seg" id="d-seg"><button class="tog sel" onclick="setP(0)">Today</button><button class="tog" onclick="setP(1)">7 Days</button><button class="tog" onclick="setP(2)">30 Days</button></div>
+<div class="stats" id="d-k"></div>
+<div class="card"><div class="sec" id="d-ct"></div><div class="bars" id="d-b"></div></div>
+<div class="card"><div class="sec" id="d-lt"></div><div class="rows" id="d-r"></div></div>
+</div>
+</div>
+
+<div class="nav" id="nav" style="display:none">
+<button data-n="home" onclick="go('home')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
+<button data-n="scan" onclick="go('scan')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan</button>
+<button data-n="hist" onclick="go('hist')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="nv-h">My Scans</span></button>
+<button data-n="dash" id="nav-dash" style="display:none" onclick="go('dash')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
+</div>
+<button class="fab" id="fab" onclick="toggleMode()" aria-label="Switch mode"></button>
+<div class="toast" id="toast"></div>
+<div id="modal"><div class="box"><div class="sec" style="margin:0">Equipment code</div><input class="inp" id="m-code" autocapitalize="characters" placeholder="BBCT-001"><button class="submit" onclick="manualGo()">Open</button><button class="btn" onclick="$('modal').classList.remove('on')">Cancel</button></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+var SB = "https://xufebisusddbqhvwkevr.supabase.co", KEY = "sb_publishable_PbaFwEaWFS0GzdeD-X7eYA_6b00yOI1";
+var ICON_FUEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14"/><path d="M3 20h10"/><path d="M5 9h6"/><path d="M13 9h3a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>';
+var ICON_QR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M20 20h-3v-3"/></svg>';
+var CHEV = '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+var qs = new URLSearchParams(location.search);
+var code = (qs.get("g") || "").trim();
+try { if (code) localStorage.setItem("gcode", code); else code = localStorage.getItem("gcode") || ""; } catch(e) {}
+var G = null, fm = false, eq = null, rec = null, prev = "home", curView = "load", cond = "OK", fuelType = "Diesel", per = 0, DAYSN = [1, 7, 30], busy = false;
+
+function rpc(name, args){
+  return fetch(SB + "/rest/v1/rpc/" + name, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY }, body: JSON.stringify(args) })
+    .then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if (!r.ok) throw new Error((j && j.message) || "Connection error"); return j; }); });
+}
+function toast(m, bad){ var t = $("toast"); t.textContent = m; t.className = "toast show" + (bad ? " bad" : ""); clearTimeout(toast.k); toast.k = setTimeout(function(){ t.className = "toast"; }, 2400); }
+function fmt(iso){ return iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Dubai", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) : "—"; }
+function fmtL(n){ return (Math.round(n * 10) / 10).toLocaleString("en-US") + " L"; }
+
+function go(v){
+  curView = v;
+  ["load","bad","home","scan","eq","fuel","hist","dash"].forEach(function(n){ $("v-" + n).classList.toggle("on", n === v); });
+  var showNav = ["home","scan","hist","dash"].indexOf(v) >= 0;
+  $("nav").style.display = showNav ? "grid" : "none";
+  $("fab").classList.toggle("show", showNav);
+  Array.prototype.forEach.call($("nav").children, function(b){ b.classList.toggle("on", b.dataset.n === v); });
+  if (v === "scan") startCam(); else stopCam();
+  if (v === "home" || v === "hist") loadRecent();
+  if (v === "dash") loadDash();
+  if (v === "eq") renderEq();
+  if (v === "fuel") renderFuel();
+}
+function back(){ go(prev === "eq" || prev === "fuel" ? "home" : prev); }
+function toggleMode(){
+  fm = !fm; $("app").classList.toggle("fm", fm);
+  $("fab").innerHTML = fm ? ICON_QR : ICON_FUEL;
+  toast(fm ? "Fuel mode" : "Equipment mode");
+  if (curView === "home" || curView === "hist") renderRecent();
+  if (curView === "dash") loadDash();
+  $("nv-h").textContent = fm ? "Fuel Log" : "My Scans";
+}
+
+/* ---------- home / history ---------- */
+function loadRecent(){
+  return rpc("recent", { p_code: code }).then(function(r){ rec = r; renderRecent(); }).catch(function(e){ toast(e.message, true); });
+}
+function renderRecent(){
+  if (!rec) return;
+  $("st-eq").style.display = fm ? "none" : "grid";
+  $("st-fu").style.display = fm ? "grid" : "none";
+  $("rc-t").textContent = fm ? "Fuel Today" : "Recent";
+  $("hi-t").textContent = fm ? "Fuel Log" : "My Scans";
+  $("n-in").textContent = rec.n_in; $("n-act").textContent = rec.n_active; $("n-out").textContent = rec.n_out;
+  $("n-l").textContent = fmtL(rec.fuel_l); $("n-m").textContent = rec.fuel_m;
+  var html = fm
+    ? rec.fuel.map(function(f){ return row(f.id, f.name, fmt(f.at) + " · " + f.fuel_type, '<span class="pill fu">' + fmtL(f.litres) + '</span>'); }).join("")
+    : rec.scans.map(function(s){ return row(s.id, s.name, fmt(s.at), '<span class="pill ' + (s.is_in ? "ok" : "out") + '">' + (s.is_in ? "Check In" : "Check Out") + '</span>'); }).join("");
+  if (!html) html = '<div class="empty">No records yet</div>';
+  $("recent").innerHTML = html; $("all").innerHTML = html;
+}
+function row(id, name, sub, pill){
+  return '<div class="card scan" onclick="openEq(\'' + esc(id) + '\')"><div class="m"><b>' + esc(id) + ' · ' + esc(name) + '</b><span>' + esc(sub) + '</span></div>' + pill + CHEV + '</div>';
+}
+
+/* ---------- equipment ---------- */
+function openEq(id){
+  if (busy) return; busy = true;
+  var from = curView;
+  rpc("equipment_info", { p_code: code, p_eq: id }).then(function(s){ eq = s; prev = from === "scan" ? "scan" : from; busy = false; go(fm ? "fuel" : "eq"); })
+    .catch(function(e){ busy = false; toast(e.message, true); if (curView === "scan") startCam(); });
+}
+function mine(){ return eq && String(eq.project_id) === String(G.project_id); }
+function renderEq(){
+  if (!eq) return;
+  $("e-id").textContent = eq.id; $("e-name").textContent = eq.name || "";
+  $("e-proj").textContent = eq.status !== "none" && eq.project ? eq.project : G.project; $("e-co").textContent = eq.company || "—"; $("e-pl").textContent = eq.plate || "—";
+  $("e-in").textContent = eq.status === "in" ? fmt(eq.since) : "—"; $("e-out").textContent = eq.status === "out" ? fmt(eq.since) : "—";
+  $("e-now").textContent = eq.status === "in" ? "Checked in at " + eq.project : eq.status === "out" ? "Checked out from " + eq.project : "Not checked in anywhere";
+  var elsewhere = eq.status === "in" && !mine(), act = eq.status === "in" ? "out" : "in";
+  $("b-in").className = "tog" + (!elsewhere && act === "in" ? " sel" : " off");
+  $("b-out").className = "tog" + (!elsewhere && act === "out" ? " sel" : " off");
+  $("a-note").textContent = elsewhere ? "Checked in at " + eq.project + ". Check out there first." : "";
+  $("e-sub").disabled = elsewhere; eq._act = act;
+  $("remarks").value = ""; setC("OK");
+}
+function setC(c){ cond = c; $("c-ok").className = "tog" + (c === "OK" ? " selok" : ""); $("c-is").className = "tog" + (c === "Issue" ? " selbad" : ""); }
+function submitEq(){
+  if (busy || !eq) return; busy = true; $("e-sub").disabled = true;
+  rpc("record_scan", { p_code: code, p_eq: eq.id, p_in: eq._act === "in", p_cond: cond, p_remarks: $("remarks").value })
+    .then(function(s){ busy = false; toast(eq._act === "in" ? "Checked in" : "Checked out"); eq = null; setTimeout(function(){ go("home"); }, 700); })
+    .catch(function(e){ busy = false; $("e-sub").disabled = false; toast(e.message, true); });
+}
+
+/* ---------- fuel ---------- */
+function renderFuel(){
+  if (!eq) return;
+  $("x-id").textContent = eq.id; $("x-name").textContent = eq.name || "";
+  $("x-proj").textContent = eq.status !== "none" && eq.project ? eq.project : G.project; $("x-co").textContent = eq.company || "—"; $("x-pl").textContent = eq.plate || "—";
+  var inside = eq.status === "in", ok = inside && mine();
+  $("x-st").textContent = inside ? "Checked in" : eq.status === "out" ? "Checked out" : "Not checked in";
+  $("x-en").textContent = inside ? fmt(eq.since) : "—";
+  $("x-d").textContent = inside ? eq.days : "—";
+  $("x-t").textContent = inside ? fmtL(eq.fuel_total) : "—";
+  $("x-a").textContent = inside ? fmtL(eq.fuel_total / eq.days) : "—";
+  var n = $("f-note"), msg = "";
+  if (!inside) msg = eq.status === "out" ? "Checked out. Fuel is not allowed." : "Not checked in. Fuel is not allowed.";
+  else if (!ok) msg = "Checked in at " + eq.project + ". Fuel is not allowed here.";
+  n.textContent = msg; n.classList.toggle("on", !!msg);
+  $("app").classList.toggle("nofuel", !ok); $("f-sub").disabled = !ok;
+}
+function setL(n){ $("litres").value = n; syncChips(); }
+function syncChips(){ var v = parseFloat($("litres").value); Array.prototype.forEach.call($("chips").children, function(c){ c.className = "tog" + (parseFloat(c.textContent) === v ? " fsel" : ""); }); }
+function setT(t){ fuelType = t; $("t-d").className = "tog" + (t === "Diesel" ? " fsel" : ""); $("t-p").className = "tog" + (t === "Petrol" ? " fsel" : ""); }
+function saveFuel(){
+  var v = parseFloat($("litres").value);
+  if (!v || v < 1) { toast("Enter litres", true); return; }
+  if (busy || !eq) return; busy = true; $("f-sub").disabled = true;
+  rpc("record_fuel", { p_code: code, p_eq: eq.id, p_litres: v, p_type: fuelType })
+    .then(function(s){ busy = false; toast("Saved " + fmtL(v)); eq = null; setTimeout(function(){ go("home"); }, 700); })
+    .catch(function(e){ busy = false; $("f-sub").disabled = false; toast(e.message, true); });
+}
+
+/* ---------- scanner ---------- */
+var stream = null, scanOn = false, det = null, cv = document.createElement("canvas");
+function parseEq(t){
+  t = String(t || "").trim();
+  try { var u = new URL(t); var e = u.searchParams.get("e"); if (e) return e.trim(); t = u.pathname.split("/").filter(Boolean).pop() || ""; } catch(x) {}
+  return /^[A-Za-z0-9._-]{2,40}$/.test(t) ? t : null;
+}
+function startCam(){
+  stopCam(); $("cam-msg").textContent = "Point the camera at the QR sticker";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $("cam-msg").textContent = "Camera not available. Use Enter Code Manually."; return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }).then(function(s){
+    if (curView !== "scan") { s.getTracks().forEach(function(t){ t.stop(); }); return; }
+    stream = s; var v = $("cam"); v.srcObject = s; v.play(); scanOn = true; tick();
+  }).catch(function(){ $("cam-msg").textContent = "Camera not allowed. Use Enter Code Manually."; });
+}
+function stopCam(){ scanOn = false; if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; } }
+function decode(src, w, h){
+  if (window.BarcodeDetector) { det = det || new BarcodeDetector({ formats: ["qr_code"] }); return det.detect(src).then(function(r){ return r.length ? r[0].rawValue : null; }).catch(function(){ return null; }); }
+  cv.width = w; cv.height = h; var c = cv.getContext("2d", { willReadFrequently: true }); c.drawImage(src, 0, 0, w, h);
+  var r = window.jsQR && jsQR(c.getImageData(0, 0, w, h).data, w, h);
+  return Promise.resolve(r ? r.data : null);
+}
+function tick(){
+  if (!scanOn) return; var v = $("cam");
+  if (v.readyState < 2) { setTimeout(tick, 200); return; }
+  decode(v, Math.min(v.videoWidth, 640), Math.round(Math.min(v.videoWidth, 640) * v.videoHeight / v.videoWidth)).then(function(t){
+    if (!scanOn) return;
+    if (t) { var id = parseEq(t); if (id) { scanOn = false; stopCam(); openEq(id); return; } $("cam-msg").textContent = "Not an equipment QR"; }
+    setTimeout(tick, 250);
+  });
+}
+$("photo").addEventListener("change", function(){
+  var f = this.files[0]; this.value = ""; if (!f) return;
+  createImageBitmap(f).then(function(b){ var s = Math.min(1, 1200 / Math.max(b.width, b.height)); return decode(b, Math.round(b.width * s), Math.round(b.height * s)); })
+    .then(function(t){ var id = t && parseEq(t); if (id) openEq(id); else toast("No QR found in photo", true); }).catch(function(){ toast("Could not read photo", true); });
+});
+function manual(){ $("modal").classList.add("on"); $("m-code").value = ""; setTimeout(function(){ $("m-code").focus(); }, 50); }
+function manualGo(){ var id = parseEq($("m-code").value); if (!id) { toast("Enter a valid code", true); return; } $("modal").classList.remove("on"); openEq(id); }
+$("m-code").addEventListener("keydown", function(e){ if (e.key === "Enter") manualGo(); });
+
+/* ---------- dashboard (managers only) ---------- */
+function setP(i){ per = i; Array.prototype.forEach.call($("d-seg").children, function(b, n){ b.className = "tog" + (n === i ? " sel" : ""); }); loadDash(); }
+function loadDash(){
+  rpc("dashboard", { p_code: code, p_project: $("d-proj").value || null, p_days: DAYSN[per] }).then(renderDash).catch(function(e){ toast(e.message, true); });
+}
+function bars(a){
+  var mx = Math.max.apply(null, a.map(function(x){ return x[1]; }).concat([1]));
+  return a.map(function(x){ return '<div><span>' + esc(Math.round(x[1])) + '</span><i style="height:' + Math.round(x[1] / mx * 80) + '%"></i><span>' + esc(x[0]) + '</span></div>'; }).join("");
+}
+function wd(d){ return new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" }); }
+function renderDash(d){
+  var sel = $("d-proj"), cur = sel.value;
+  if (sel.options.length !== d.projects.length + 1) { sel.innerHTML = '<option value="">All Projects</option>' + d.projects.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join(""); sel.value = cur; }
+  $("d-sub").textContent = fm ? "Fuel" : "Equipment";
+  var k, rows;
+  if (fm) {
+    k = [[fmtL(d.fuel_total), "Total Fuel", "#E8710A"], [d.fuel_machines, "Machines", "#0F2A44"], [fmtL(d.fuel_total / DAYSN[per]), "Avg / Day", "#0F2A44"]];
+    $("d-ct").textContent = "Fuel per Day (L)"; $("d-lt").textContent = "Fuel by Machine";
+    $("d-b").innerHTML = bars(d.fuel_day.map(function(x){ return [wd(x.d), x.n]; }));
+    rows = d.fuel_by.map(function(m){ return '<div class="r"><b>' + esc(m.id) + ' · ' + esc(m.name) + '</b><span>' + esc(fmtL(m.l)) + '</span></div>'; }).join("");
+  } else {
+    var on = d.on_site.reduce(function(a, x){ return a + x.n; }, 0);
+    k = [[on, "On Site", "#136B3A"], [d.ins, "Check Ins", "#B26A00"], [d.outs, "Check Outs", "#1D4E89"]];
+    $("d-ct").textContent = "Check Ins per Day"; $("d-lt").textContent = "On Site by Project";
+    $("d-b").innerHTML = bars(d.ins_day.map(function(x){ return [wd(x.d), x.n]; }));
+    rows = d.on_site.map(function(p){ return '<div class="r"><b>' + esc(p.project) + '</b><span>' + p.n + (p.n === 1 ? " machine" : " machines") + '</span></div>'; }).join("");
+  }
+  $("d-k").innerHTML = k.map(function(x){ return '<div class="stat"><b style="color:' + x[2] + '">' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join("");
+  $("d-r").innerHTML = rows || '<div class="empty">No data</div>';
+}
+
+/* ---------- install icon + start ---------- */
+function mkIcon(s){
+  var c = document.createElement("canvas"); c.width = c.height = s; var x = c.getContext("2d");
+  x.fillStyle = "#0F2A44"; x.fillRect(0, 0, s, s); x.strokeStyle = "#F2B233"; x.lineWidth = s * .055; x.lineCap = "round";
+  var a = s * .24, b = s * .76, l = s * .14;
+  [[a,a,1,1],[b,a,-1,1],[a,b,1,-1],[b,b,-1,-1]].forEach(function(p){ x.beginPath(); x.moveTo(p[0], p[1] + p[3] * l); x.lineTo(p[0], p[1]); x.lineTo(p[0] + p[2] * l, p[1]); x.stroke(); });
+  x.beginPath(); x.moveTo(s * .3, s * .5); x.lineTo(s * .7, s * .5); x.stroke();
+  return c.toDataURL("image/png");
+}
+function setupInstall(){
+  try {
+    var su = location.pathname + "?g=" + encodeURIComponent(code);
+    history.replaceState(null, "", su);
+    var i192 = mkIcon(192), i512 = mkIcon(512);
+    var mf = { name: "Site Equipment Check", short_name: "Equipment Check", start_url: location.origin + su, scope: location.origin + location.pathname.replace(/[^\/]*$/, ""), display: "standalone", background_color: "#F4F6F9", theme_color: "#0F2A44", icons: [{ src: i192, sizes: "192x192", type: "image/png" }, { src: i512, sizes: "512x512", type: "image/png" }] };
+    var l = document.createElement("link"); l.rel = "manifest"; l.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(mf)); document.head.appendChild(l);
+    var t = document.createElement("link"); t.rel = "apple-touch-icon"; t.href = mkIcon(180); document.head.appendChild(t);
+  } catch(e) {}
+}
+function start(){
+  if (!code) { go("bad"); return; }
+  rpc("guard_info", { p_code: code }).then(function(g){
+    G = g; setupInstall();
+    $("h-name").textContent = "Hello, " + String(g.name).split(" ")[0]; $("h-proj").textContent = g.project; $("s-proj").textContent = g.project; $("hi-proj").textContent = g.project;
+    $("nav-dash").style.display = g.manager ? "flex" : "none";
+    $("fab").innerHTML = ICON_FUEL;
+    var e = qs.get("e"); if (e) { go("home"); openEq(e.trim()); } else go("home");
+  }).catch(function(){ try { localStorage.removeItem("gcode"); } catch(e) {} go("bad"); });
+}
+start();
+</script>
+</body>
+</html>
