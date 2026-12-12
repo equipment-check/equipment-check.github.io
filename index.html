@@ -98,6 +98,7 @@ textarea{height:80px;resize:none;font-weight:400;font-size:15px}
 #modal{position:absolute;inset:0;background:rgba(15,42,68,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:24px}
 #modal.on{display:flex}
 #modal .box{background:#fff;border-radius:18px;padding:20px;width:100%;display:flex;flex-direction:column;gap:12px}
+.inp{width:100%;padding:13px 14px;border:1px solid #D5DCE4;border-radius:12px;font:inherit;font-size:16px;background:#fff}
 </style>
 </head>
 <body>
@@ -154,18 +155,34 @@ Enter Code Manually
 <div class="f"><span>Project</span><span id="e-proj"></span></div>
 <div class="f"><span>Company</span><span id="e-co"></span></div>
 <div class="f"><span>Plate No.</span><span id="e-pl"></span></div>
+<div class="f"><span>Operator</span><span id="e-op">—</span></div>
+<div class="f"><span>Ownership</span><span id="e-own">—</span></div>
+<div class="f"><span>Supplier</span><span id="e-sup">—</span></div>
 <div class="f"><span>Check In Time</span><span id="e-in">—</span></div>
 <div class="f"><span>Check Out Time</span><span id="e-out">—</span></div>
 <div class="f" style="grid-column:1 / -1"><span>Current Status</span><span id="e-now"></span></div>
 </div>
 </div>
+<div><div class="sec">Trailer / Truck Plate No. (optional)</div><input class="inp" id="trailer" maxlength="20" autocomplete="off" style="text-transform:uppercase"></div>
 <div><div class="sec">Action</div><div class="grid2">
 <button class="tog" id="b-in">Check In</button>
 <button class="tog" id="b-out">Check Out</button>
 </div><div class="anote" id="a-note"></div></div>
-<div><div class="sec">Condition</div><div class="grid2">
-<button class="tog selok" id="c-ok" onclick="setC('OK')">OK</button><button class="tog" id="c-is" onclick="setC('Issue')">Issue</button>
+<div id="in-box" style="display:none;flex-direction:column;gap:12px">
+<div><div class="sec">Operator Name</div><input class="inp" id="op-in" maxlength="40" autocomplete="off"></div>
+<div><div class="sec">Ownership</div><div class="grid2">
+<button class="tog" id="o-own" onclick="setO('Own')">Own</button><button class="tog" id="o-rent" onclick="setO('Rental')">Rental</button>
 </div></div>
+<div id="sup-box" style="display:none"><div class="sec">Supplier Name</div><input class="inp" id="sup-in" maxlength="60" autocomplete="off"></div>
+</div>
+<div><div class="sec">Condition</div><div class="grid2">
+<button class="tog selok" id="c-ok" onclick="setC('OK')">OK</button><button class="tog" id="c-is" onclick="setC('Defect')">Defect</button>
+</div></div>
+<div id="ph-box" style="display:none"><div class="sec">Photo of the defect (optional)</div>
+<input type="file" id="ph-in" accept="image/*" capture="environment" hidden onchange="takePh(this)">
+<button class="tog" id="ph-btn" onclick="$('ph-in').click()" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span id="ph-t">Take Photo</span></button>
+<img id="ph-img" alt="" style="display:none;width:100%;margin-top:10px;border-radius:12px;border:1px solid #D5DCE4">
+</div>
 <div><div class="sec">Remarks</div><textarea id="remarks"></textarea></div>
 </div>
 <div class="foot"><button class="submit" id="e-sub" onclick="submitEq()">Submit</button></div>
@@ -231,6 +248,7 @@ Enter Code Manually
 <div id="modal"><div class="box"><div class="sec" style="margin:0">Equipment code</div><input class="inp" id="m-code" autocapitalize="characters" placeholder="BBCT-001"><button class="submit" onclick="manualGo()">Open</button><button class="btn" onclick="$('modal').classList.remove('on')">Cancel</button></div></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<div id="pv" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;background:#000;z-index:99;align-items:center;justify-content:center"><img id="pv-img" alt="" style="max-width:100%;max-height:100%"></div>
 <script>
 var SB = "https://xufebisusddbqhvwkevr.supabase.co", KEY = "sb_publishable_PbaFwEaWFS0GzdeD-X7eYA_6b00yOI1";
 var ICON_FUEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14"/><path d="M3 20h10"/><path d="M5 9h6"/><path d="M13 9h3a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>';
@@ -309,6 +327,7 @@ function renderEq(){
   if (!eq) return;
   $("e-id").textContent = eq.id; $("e-name").textContent = eq.name || "";
   $("e-proj").textContent = eq.status !== "none" && eq.project ? eq.project : G.project; $("e-co").textContent = eq.company || "—"; $("e-pl").textContent = eq.plate || "—";
+  $("e-op").textContent = eq.operator || "—"; $("e-own").textContent = eq.ownership || "—"; $("e-sup").textContent = eq.supplier || "—";
   $("e-in").textContent = eq.status === "in" ? fmt(eq.since) : "—"; $("e-out").textContent = eq.status === "out" ? fmt(eq.since) : "—";
   $("e-now").textContent = eq.status === "in" ? "Checked in at " + eq.project : eq.status === "out" ? "Checked out from " + eq.project : "Not checked in anywhere";
   var elsewhere = eq.status === "in" && !mine(), act = eq.status === "in" ? "out" : "in";
@@ -316,12 +335,40 @@ function renderEq(){
   $("b-out").className = "tog" + (!elsewhere && act === "out" ? " sel" : " off");
   $("a-note").textContent = elsewhere ? "Checked in at " + eq.project + ". Check out there first." : "";
   $("e-sub").disabled = elsewhere; eq._act = act;
-  $("remarks").value = ""; setC("OK");
+  $("remarks").value = ""; $("trailer").value = ""; $("op-in").value = ""; $("sup-in").value = ""; clearPh(); setC("OK"); setO(null);
+  $("in-box").style.display = act === "in" && !elsewhere ? "flex" : "none";
 }
-function setC(c){ cond = c; $("c-ok").className = "tog" + (c === "OK" ? " selok" : ""); $("c-is").className = "tog" + (c === "Issue" ? " selbad" : ""); }
+var photo = null;
+function takePh(inp){
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var im = new Image(), u = URL.createObjectURL(f);
+  im.onload = function(){
+    var m = 900, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement("canvas");
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    photo = c.toDataURL("image/jpeg", 0.6); URL.revokeObjectURL(u);
+    $("ph-img").src = photo; $("ph-img").style.display = "block"; $("ph-t").textContent = "Retake Photo"; inp.value = "";
+  };
+  im.onerror = function(){ URL.revokeObjectURL(u); toast("Photo not readable", true); };
+  im.src = u;
+}
+function clearPh(){ photo = null; $("ph-img").removeAttribute("src"); $("ph-img").style.display = "none"; $("ph-t").textContent = "Take Photo"; }
+function viewPh(id){
+  rpc("scan_photo", { p_code: code, p_id: id }).then(function(d){ if (!d) return toast("No photo", true); $("pv-img").src = d; $("pv").style.display = "flex"; }).catch(function(e){ toast(e.message, true); });
+}
+var own = null;
+function setO(o){ own = o; $("o-own").className = "tog" + (o === "Own" ? " sel" : ""); $("o-rent").className = "tog" + (o === "Rental" ? " sel" : ""); $("sup-box").style.display = o === "Rental" ? "block" : "none"; if (o !== "Rental") $("sup-in").value = ""; else if (!$("sup-in").value && eq && eq.company) $("sup-in").value = eq.company; }
+function setC(c){ cond = c; $("ph-box").style.display = c === "Defect" ? "block" : "none"; if (c !== "Defect") clearPh(); $("c-ok").className = "tog" + (c === "OK" ? " selok" : ""); $("c-is").className = "tog" + (c === "Defect" ? " selbad" : ""); }
 function submitEq(){
-  if (busy || !eq) return; busy = true; $("e-sub").disabled = true;
-  rpc("record_scan", { p_code: code, p_eq: eq.id, p_in: eq._act === "in", p_cond: cond, p_remarks: $("remarks").value })
+  if (busy || !eq) return;
+  var isIn = eq._act === "in";
+  if (isIn) {
+    if ($("op-in").value.trim().length < 2) return toast("Enter operator name", true);
+    if (!own) return toast("Select Own or Rental", true);
+    if (own === "Rental" && $("sup-in").value.trim().length < 2) return toast("Enter supplier name", true);
+  }
+  busy = true; $("e-sub").disabled = true;
+  rpc("record_scan", { p_code: code, p_eq: eq.id, p_in: eq._act === "in", p_cond: cond, p_remarks: $("remarks").value, p_trailer: $("trailer").value, p_operator: isIn ? $("op-in").value : null, p_ownership: isIn ? own : null, p_supplier: isIn ? $("sup-in").value : null, p_photo: cond === "Defect" ? photo : null })
     .then(function(s){ busy = false; toast(eq._act === "in" ? "Checked in" : "Checked out"); eq = null; setTimeout(function(){ go("home"); }, 700); })
     .catch(function(e){ busy = false; $("e-sub").disabled = false; toast(e.message, true); });
 }
@@ -400,7 +447,7 @@ function setP(i){ per = i; Array.prototype.forEach.call($("d-seg").children, fun
 function loadDash(){
   rpc("dashboard", { p_code: code, p_project: $("d-proj").value || null, p_days: DAYSN[per] }).then(renderDash).catch(function(e){ toast(e.message, true); });
   rpc("activity", { p_code: code, p_project: $("d-proj").value || null, p_days: DAYSN[per] }).then(function(a){
-    $("d-a").innerHTML = a.length ? a.map(function(x){ return '<div class="r" style="align-items:flex-start"><b>' + esc(x.eq) + ' · ' + esc(x.name) + '<br><span style="font-weight:400">' + esc(x.kind) + (x.kind === "Fuel" ? " " + esc(x.detail) : "") + ' · ' + esc(x.by || "—") + '</span></b><span>' + esc(fmt(x.at)) + '</span></div>'; }).join("") : '<div class="empty">No activity</div>';
+    $("d-a").innerHTML = a.length ? a.map(function(x){ return '<div class="r" style="align-items:flex-start"><b>' + esc(x.eq) + ' · ' + esc(x.name) + '<br><span style="font-weight:400">' + esc(x.kind) + (x.detail ? " · " + esc(x.detail) : "") + ' · ' + esc(x.by || "—") + '</span></b><span>' + esc(fmt(x.at)) + (x.photo ? '<br><a href="#" onclick="viewPh(\'' + esc(x.sid) + '\');return false" style="color:#0F2A44" aria-label="Photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></a>' : '') + '</span></div>'; }).join("") : '<div class="empty">No activity</div>';
   }).catch(function(){});
 }
 function bars(a){
