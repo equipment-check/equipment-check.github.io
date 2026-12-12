@@ -103,8 +103,8 @@ textarea{height:80px;resize:none;font-weight:400;font-size:15px}
 <body>
 <div id="app">
 <div class="view on" id="v-load"><div class="center"><h2>Loading...</h2></div></div>
-<div class="view" id="v-bad"><div class="center"><h2>Site Equipment Check</h2><p id="bad-msg">Select your project</p>
-<div id="b-open" style="display:contents"><select class="sel2" id="pj-sel" style="max-width:300px"><option value="">Loading...</option></select><button class="submit" style="max-width:300px" onclick="openProject()">Open</button><a href="#" onclick="mgr(true);return false" style="font-size:13px;color:#5B6B7D;margin-top:8px">Manager login</a></div>
+<div class="view" id="v-bad"><div class="center"><h2>Site Equipment Check</h2><p id="bad-msg">Select your project and enter your name</p>
+<div id="b-open" style="display:contents"><select class="sel2" id="pj-sel" style="max-width:300px"><option value="">Loading...</option></select><input class="inp" id="nm-in" maxlength="40" autocomplete="name" placeholder="Your name" style="max-width:300px"><button class="submit" style="max-width:300px" onclick="openProject()">Open</button><a href="#" onclick="mgr(true);return false" style="font-size:13px;color:#5B6B7D;margin-top:8px">Manager login</a></div>
 <div id="b-mgr" style="display:none"><input class="inp" id="code-in" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Manager code" style="text-align:center;letter-spacing:3px;text-transform:uppercase;max-width:260px"><button class="submit" style="max-width:260px;margin-top:12px" onclick="login()">Open</button><a href="#" onclick="mgr(false);return false" style="display:block;font-size:13px;color:#5B6B7D;margin-top:12px">Back</a></div></div></div>
 
 <div class="view" id="v-home">
@@ -215,6 +215,7 @@ Enter Code Manually
 <div class="stats" id="d-k"></div>
 <div class="card"><div class="sec" id="d-ct"></div><div class="bars" id="d-b"></div></div>
 <div class="card"><div class="sec" id="d-lt"></div><div class="rows" id="d-r"></div></div>
+<div class="card"><div class="sec">Recent Activity</div><div class="rows" id="d-a"></div></div>
 </div>
 </div>
 
@@ -398,6 +399,9 @@ $("m-code").addEventListener("keydown", function(e){ if (e.key === "Enter") manu
 function setP(i){ per = i; Array.prototype.forEach.call($("d-seg").children, function(b, n){ b.className = "tog" + (n === i ? " sel" : ""); }); loadDash(); }
 function loadDash(){
   rpc("dashboard", { p_code: code, p_project: $("d-proj").value || null, p_days: DAYSN[per] }).then(renderDash).catch(function(e){ toast(e.message, true); });
+  rpc("activity", { p_code: code, p_project: $("d-proj").value || null, p_days: DAYSN[per] }).then(function(a){
+    $("d-a").innerHTML = a.length ? a.map(function(x){ return '<div class="r" style="align-items:flex-start"><b>' + esc(x.eq) + ' · ' + esc(x.name) + '<br><span style="font-weight:400">' + esc(x.kind) + (x.kind === "Fuel" ? " " + esc(x.detail) : "") + ' · ' + esc(x.by || "—") + '</span></b><span>' + esc(fmt(x.at)) + '</span></div>'; }).join("") : '<div class="empty">No activity</div>';
+  }).catch(function(){});
 }
 function bars(a){
   var mx = Math.max.apply(null, a.map(function(x){ return x[1]; }).concat([1]));
@@ -457,8 +461,9 @@ function loadProjects(){
     .catch(function(){ $("pj-sel").innerHTML = '<option value="">Connection error</option>'; });
 }
 function openProject(){
-  var v = $("pj-sel").value; if (!v) { toast("Select your project", true); return; }
-  go("load"); rpc("open_guard", { p_project: v }).then(function(c){ code = c; try { localStorage.setItem("gcode", c); } catch(e) {} start(); })
+  var v = $("pj-sel").value, n = $("nm-in").value.trim(); if (!v) { toast("Select your project", true); return; }
+  if (n.length < 2) { toast("Enter your name", true); return; }
+  go("load"); rpc("open_guard", { p_project: v, p_name: n }).then(function(c){ code = c; try { localStorage.setItem("gcode", c); } catch(e) {} start(); })
     .catch(function(e){ $("bad-msg").textContent = e.message; go("bad"); });
 }
 function login(){
@@ -470,11 +475,11 @@ function start(){
   if (!code) { loadProjects(); go("bad"); return; }
   rpc("guard_info", { p_code: code }).then(function(g){
     G = g; setupInstall();
-    $("h-name").textContent = g.name === "Guard" ? "Site Guard" : "Hello, " + String(g.name).split(" ")[0]; $("h-proj").textContent = g.project; $("s-proj").textContent = g.project; $("hi-proj").textContent = g.project;
+    $("h-name").textContent = "Hello, " + String(g.name).split(" ")[0]; $("h-proj").textContent = g.project; $("s-proj").textContent = g.project; $("hi-proj").textContent = g.project;
     $("nav-dash").style.display = "flex";
     $("fab").innerHTML = ICON_FUEL;
     var e = qs.get("e"); if (e) { go("home"); openEq(e.trim()); } else go("home");
-  }).catch(function(){ try { localStorage.removeItem("gcode"); } catch(e) {} code = ""; $("bad-msg").textContent = $("b-mgr").style.display === "block" ? "Code not valid. Try again." : "Select your project"; loadProjects(); go("bad"); });
+  }).catch(function(){ try { localStorage.removeItem("gcode"); } catch(e) {} code = ""; $("bad-msg").textContent = $("b-mgr").style.display === "block" ? "Code not valid. Try again." : "Select your project and enter your name"; loadProjects(); go("bad"); });
 }
 start();
 </script>
