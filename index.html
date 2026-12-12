@@ -19,7 +19,15 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;back
 .top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.2px;color:#fff}
 .sub{font-size:14px;color:#E3E9F0;font-weight:500;margin-top:4px}
 .mode{margin-left:auto;display:none;background:#E8710A;color:#fff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px}
-#app.fm .mode{display:block}
+#app.fm .mode,#app.tm .mode{display:block}
+#app.tm .mode{background:#8A5A00}
+#app.tm .bigscan{background:#8A5A00;color:#fff;box-shadow:0 10px 24px rgba(138,90,0,.35)}
+#app.tm .submit.fz{background:#8A5A00;color:#fff}
+#app.tm .bars i{background:#8A5A00}
+#menu{position:absolute;right:18px;bottom:156px;background:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px;display:none;z-index:6;min-width:190px}
+#menu.on{display:block}
+#menu button{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:0;background:none;font:inherit;font-weight:600;color:#0F2A44;font-size:16px;border-radius:12px;cursor:pointer}
+#menu button.cur{background:#EAF0F6}
 .back{width:44px;height:44px;margin-left:-10px;display:flex;align-items:center;justify-content:center;color:#fff;background:transparent;border:0;cursor:pointer}
 .body{padding:18px 20px;display:flex;flex-direction:column;gap:14px;flex:1;overflow-y:auto}
 .view{display:none;flex-direction:column;flex:1;min-height:0}
@@ -69,7 +77,7 @@ textarea{height:80px;resize:none;font-weight:400;font-size:15px}
 .nav button.on{color:#0F2A44;font-weight:700}
 .fab{position:absolute;right:18px;bottom:86px;width:60px;height:60px;border-radius:50%;border:0;background:#E8710A;color:#fff;display:none;align-items:center;justify-content:center;cursor:pointer;z-index:4;box-shadow:0 6px 16px rgba(0,0,0,.28)}
 .fab.show{display:flex}
-#app.fm .fab{background:#0F2A44}
+#app.fm .fab,#app.tm .fab{background:#0F2A44}
 .fab svg{width:28px;height:28px}
 .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;width:calc(100% - 40px);border-radius:12px;padding:14px;font-size:14px;font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;color:#fff;background:#136B3A;z-index:9}
 .toast.bad{background:#B3261E}
@@ -124,6 +132,10 @@ Scan QR Code
 <div class="stat"><b style="color:#B25E00" id="n-l">0 L</b><span>Fuel Today</span></div>
 <div class="stat"><b id="n-m">0</b><span>Machines</span></div>
 </div>
+<div class="stats two" id="st-tr" style="display:none">
+<div class="stat"><b style="color:#8A5A00" id="n-t">0</b><span>Trips Today</span></div>
+<div class="stat"><b id="n-m3">—</b><span>Soil Today</span></div>
+</div>
 <div><div class="sec" id="rc-t">Recent</div><div class="list" id="recent"></div></div>
 </div>
 </div>
@@ -155,7 +167,7 @@ Enter Code Manually
 <div class="f"><span>Project</span><span id="e-proj"></span></div>
 <div class="f"><span>Company</span><span id="e-co"></span></div>
 <div class="f"><span>Plate No.</span><span id="e-pl"></span></div>
-<div class="f"><span>Operator</span><span id="e-op">—</span></div>
+<div class="f"><span>Operator <b style="color:#C0392B">*</b></span><span id="e-op">—</span><input class="inp" id="op-in" maxlength="40" autocomplete="off" placeholder="Enter name" style="display:none;padding:8px 10px;font-size:15px;margin-top:2px"></div>
 <div class="f"><span>Ownership</span><span id="e-own">—</span></div>
 <div class="f"><span>Supplier</span><span id="e-sup">—</span></div>
 <div class="f"><span>Check In Time</span><span id="e-in">—</span></div>
@@ -169,11 +181,10 @@ Enter Code Manually
 <button class="tog" id="b-out">Check Out</button>
 </div><div class="anote" id="a-note"></div></div>
 <div id="in-box" style="display:none;flex-direction:column;gap:12px">
-<div><div class="sec">Operator Name</div><input class="inp" id="op-in" maxlength="40" autocomplete="off"></div>
 <div><div class="sec">Ownership</div><div class="grid2">
 <button class="tog" id="o-own" onclick="setO('Own')">Own</button><button class="tog" id="o-rent" onclick="setO('Rental')">Rental</button>
 </div></div>
-<div id="sup-box" style="display:none"><div class="sec">Supplier Name</div><input class="inp" id="sup-in" maxlength="60" autocomplete="off"></div>
+<div id="sup-box" style="display:none"><div class="sec">Supplier Name</div><select class="sel2" id="sup-sel" onchange="supc()" aria-label="Supplier"></select><input class="inp" id="sup-in" maxlength="60" autocomplete="off" placeholder="Supplier name" style="display:none;margin-top:10px"></div>
 </div>
 <div><div class="sec">Condition</div><div class="grid2">
 <button class="tog selok" id="c-ok" onclick="setC('OK')">OK</button><button class="tog" id="c-is" onclick="setC('Defect')">Defect</button>
@@ -219,6 +230,32 @@ Enter Code Manually
 <div class="foot"><button class="submit fz" id="f-sub" onclick="saveFuel()">Submit</button></div>
 </div>
 
+<div class="view" id="v-trip">
+<div class="top" style="padding:calc(14px + env(safe-area-inset-top)) 12px 14px">
+<button class="back" aria-label="Back" onclick="back()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+<h1 style="font-size:18px">Trip</h1><div class="mode">Trip mode</div>
+</div>
+<div class="body">
+<div class="card" style="display:flex;flex-direction:column;gap:12px">
+<div><div class="lbl" style="font-size:13px" id="t-id"></div><div style="font-size:20px;font-weight:700" id="t-name"></div></div>
+<div class="grid2">
+<div class="f"><span>Project</span><span id="t-proj"></span></div>
+<div class="f"><span>Company</span><span id="t-co"></span></div>
+<div class="f"><span>Plate No.</span><span id="t-pl"></span></div>
+<div class="f"><span>Capacity</span><span id="t-cap">—</span></div>
+<div class="f"><span>Trips Today</span><span id="t-n">0</span></div>
+<div class="f"><span>Soil Today</span><span id="t-m">—</span></div>
+</div>
+</div>
+<div class="fnote" id="t-note"></div>
+<div id="t-form" style="display:contents">
+<div><div class="sec">Load</div><div class="grid2"><button class="tog fsel" id="l-s" onclick="setLd('Soil')">Soil</button><button class="tog" id="l-r" onclick="setLd('Rubble')">Rubble</button></div></div>
+<div><div class="sec">Destination</div><select class="sel2" id="t-dest" onchange="destc()" aria-label="Destination"></select><input class="inp" id="t-dest-o" maxlength="60" placeholder="Destination name" style="display:none;margin-top:10px"></div>
+</div>
+</div>
+<div class="foot"><button class="submit fz" id="t-sub" onclick="saveTrip()">Record Trip</button></div>
+</div>
+
 <div class="view" id="v-hist">
 <div class="top"><div><h1 id="hi-t">My Scans</h1><div class="sub" id="hi-proj"></div></div><div class="mode">Fuel mode</div></div>
 <div class="body"><div class="list" id="all"></div></div>
@@ -232,7 +269,7 @@ Enter Code Manually
 <div class="stats" id="d-k"></div>
 <div class="card"><div class="sec" id="d-ct"></div><div class="bars" id="d-b"></div></div>
 <div class="card"><div class="sec" id="d-lt"></div><div class="rows" id="d-r"></div></div>
-<div class="card"><div class="sec">Recent Activity</div><div class="rows" id="d-a"></div></div>
+<div class="card"><div class="sec" id="d-at">Recent Activity</div><div class="rows" id="d-a"></div></div>
 </div>
 </div>
 
@@ -242,7 +279,12 @@ Enter Code Manually
 <button data-n="hist" onclick="go('hist')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="nv-h">My Scans</span></button>
 <button data-n="dash" id="nav-dash" onclick="go('dash')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
 </div>
-<button class="fab" id="fab" onclick="toggleMode()" aria-label="Switch mode"></button>
+<div id="menu">
+<button data-m="eq" onclick="setMode('eq')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Check In / Out</button>
+<button data-m="fuel" onclick="setMode('fuel')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14"/><path d="M3 20h10"/><path d="M5 9h6"/><path d="M13 9h3a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>Fuel</button>
+<button data-m="trip" onclick="setMode('trip')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="7" width="13" height="9" rx="1"/><path d="M14 10h4l4 3v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Trip</button>
+</div>
+<button class="fab" id="fab" onclick="$('menu').classList.toggle('on')" aria-label="Switch mode"></button>
 <div class="toast" id="toast"></div>
 <div id="mmodal" style="position:absolute;inset:0;background:rgba(15,42,68,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:24px"><div style="background:#fff;border-radius:18px;padding:20px;width:100%;display:flex;flex-direction:column;gap:12px"><div class="sec" style="margin:0">Manager code</div><input class="inp" id="mm-code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" style="text-align:center;letter-spacing:3px;text-transform:uppercase"><div class="anote" id="mm-err"></div><button class="submit" onclick="mgrGo()">Open Dashboard</button><button class="btn" onclick="$('mmodal').style.display='none'">Cancel</button></div></div>
 <div id="modal"><div class="box"><div class="sec" style="margin:0">Equipment code</div><input class="inp" id="m-code" autocapitalize="characters" placeholder="BBCT-001"><button class="submit" onclick="manualGo()">Open</button><button class="btn" onclick="$('modal').classList.remove('on')">Cancel</button></div></div>
@@ -251,15 +293,14 @@ Enter Code Manually
 <div id="pv" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;background:#000;z-index:99;align-items:center;justify-content:center"><img id="pv-img" alt="" style="max-width:100%;max-height:100%"></div>
 <script>
 var SB = "https://xufebisusddbqhvwkevr.supabase.co", KEY = "sb_publishable_PbaFwEaWFS0GzdeD-X7eYA_6b00yOI1";
-var ICON_FUEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14"/><path d="M3 20h10"/><path d="M5 9h6"/><path d="M13 9h3a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>';
-var ICON_QR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M20 20h-3v-3"/></svg>';
+var ICON_MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
 var CHEV = '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 function $(i){ return document.getElementById(i); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 var qs = new URLSearchParams(location.search);
 var code = (qs.get("g") || "").trim();
 try { if (code) localStorage.setItem("gcode", code); else code = localStorage.getItem("gcode") || ""; } catch(e) {}
-var G = null, fm = false, eq = null, rec = null, prev = "home", curView = "load", cond = "OK", fuelType = "Diesel", per = 0, DAYSN = [1, 7, 30], busy = false;
+var G = null, fm = false, md = "eq", SUPS = [], SITES = [], ld = "Soil", eq = null, rec = null, prev = "home", curView = "load", cond = "OK", fuelType = "Diesel", per = 0, DAYSN = [1, 7, 30], busy = false;
 
 function rpc(name, args){
   return fetch(SB + "/rest/v1/rpc/" + name, { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY }, body: JSON.stringify(args) })
@@ -272,7 +313,7 @@ function fmtL(n){ return (Math.round(n * 10) / 10).toLocaleString("en-US") + " L
 function go(v){
   if (v === "dash" && G && !G.manager) { $("mm-code").value = ""; $("mm-err").textContent = ""; $("mmodal").style.display = "flex"; setTimeout(function(){ $("mm-code").focus(); }, 50); return; }
   curView = v;
-  ["load","bad","home","scan","eq","fuel","hist","dash"].forEach(function(n){ $("v-" + n).classList.toggle("on", n === v); });
+  ["load","bad","home","scan","eq","fuel","trip","hist","dash"].forEach(function(n){ $("v-" + n).classList.toggle("on", n === v); });
   var showNav = ["home","scan","hist","dash"].indexOf(v) >= 0;
   $("nav").style.display = showNav ? "grid" : "none";
   $("fab").classList.toggle("show", showNav);
@@ -282,15 +323,21 @@ function go(v){
   if (v === "dash") loadDash();
   if (v === "eq") renderEq();
   if (v === "fuel") renderFuel();
+  if (v === "trip") renderTrip();
+  $("menu").classList.remove("on");
 }
-function back(){ go(prev === "eq" || prev === "fuel" ? "home" : prev); }
-function toggleMode(){
-  fm = !fm; $("app").classList.toggle("fm", fm);
-  $("fab").innerHTML = fm ? ICON_QR : ICON_FUEL;
-  toast(fm ? "Fuel mode" : "Equipment mode");
+function back(){ go(prev === "eq" || prev === "fuel" || prev === "trip" ? "home" : prev); }
+function setMode(m){
+  md = m; fm = m === "fuel"; $("app").classList.toggle("fm", fm); $("app").classList.toggle("tm", m === "trip");
+  var lab = m === "fuel" ? "Fuel mode" : "Trip mode";
+  Array.prototype.forEach.call(document.querySelectorAll(".mode"), function(e){ e.textContent = lab; });
+  Array.prototype.forEach.call($("menu").children, function(b){ b.classList.toggle("cur", b.dataset.m === m); });
+  $("menu").classList.remove("on");
+  toast(m === "eq" ? "Check In / Out mode" : lab);
+  var nm = m === "fuel" ? "Fuel Log" : m === "trip" ? "Trip Log" : "My Scans";
+  $("nv-h").textContent = nm;
   if (curView === "home" || curView === "hist") renderRecent();
   if (curView === "dash") loadDash();
-  $("nv-h").textContent = fm ? "Fuel Log" : "My Scans";
 }
 
 /* ---------- home / history ---------- */
@@ -299,13 +346,17 @@ function loadRecent(){
 }
 function renderRecent(){
   if (!rec) return;
-  $("st-eq").style.display = fm ? "none" : "grid";
-  $("st-fu").style.display = fm ? "grid" : "none";
-  $("rc-t").textContent = fm ? "Fuel Today" : "Recent";
-  $("hi-t").textContent = fm ? "Fuel Log" : "My Scans";
+  $("st-eq").style.display = md === "eq" ? "grid" : "none";
+  $("st-fu").style.display = md === "fuel" ? "grid" : "none";
+  $("st-tr").style.display = md === "trip" ? "grid" : "none";
+  $("rc-t").textContent = md === "fuel" ? "Fuel Today" : md === "trip" ? "Trips" : "Recent";
+  $("hi-t").textContent = md === "fuel" ? "Fuel Log" : md === "trip" ? "Trip Log" : "My Scans";
+  $("n-t").textContent = rec.n_trips || 0; $("n-m3").textContent = rec.m3 ? Math.round(rec.m3) + " m³" : "—";
   $("n-in").textContent = rec.n_in; $("n-act").textContent = rec.n_active; $("n-out").textContent = rec.n_out;
   $("n-l").textContent = fmtL(rec.fuel_l); $("n-m").textContent = rec.fuel_m;
-  var html = fm
+  var html = md === "trip"
+    ? rec.trips.map(function(t){ return row(t.id, t.name, fmt(t.at) + " · " + t.destination, '<span class="pill ok">' + esc(t.load_type) + '</span>'); }).join("")
+    : fm
     ? rec.fuel.map(function(f){ return row(f.id, f.name, fmt(f.at) + " · " + f.fuel_type, '<span class="pill fu">' + fmtL(f.litres) + '</span>'); }).join("")
     : rec.scans.map(function(s){ return row(s.id, s.name, fmt(s.at), '<span class="pill ' + (s.is_in ? "ok" : "out") + '">' + (s.is_in ? "Check In" : "Check Out") + '</span>'); }).join("");
   if (!html) html = '<div class="empty">No records yet</div>';
@@ -319,7 +370,7 @@ function row(id, name, sub, pill){
 function openEq(id){
   if (busy) return; busy = true;
   var from = curView;
-  rpc("equipment_info", { p_code: code, p_eq: id }).then(function(s){ eq = s; prev = from === "scan" ? "scan" : from; busy = false; go(fm ? "fuel" : "eq"); })
+  rpc("equipment_info", { p_code: code, p_eq: id }).then(function(s){ eq = s; prev = from === "scan" ? "scan" : from; busy = false; go(md === "fuel" ? "fuel" : md === "trip" ? "trip" : "eq"); })
     .catch(function(e){ busy = false; toast(e.message, true); if (curView === "scan") startCam(); });
 }
 function mine(){ return eq && String(eq.project_id) === String(G.project_id); }
@@ -337,6 +388,7 @@ function renderEq(){
   $("e-sub").disabled = elsewhere; eq._act = act;
   $("remarks").value = ""; $("trailer").value = ""; $("op-in").value = ""; $("sup-in").value = ""; clearPh(); setC("OK"); setO(null);
   $("in-box").style.display = act === "in" && !elsewhere ? "flex" : "none";
+  var ci = act === "in" && !elsewhere; $("op-in").style.display = ci ? "block" : "none"; $("e-op").style.display = ci ? "none" : "";
 }
 var photo = null;
 function takePh(inp){
@@ -357,7 +409,19 @@ function viewPh(id){
   rpc("scan_photo", { p_code: code, p_id: id }).then(function(d){ if (!d) return toast("No photo", true); $("pv-img").src = d; $("pv").style.display = "flex"; }).catch(function(e){ toast(e.message, true); });
 }
 var own = null;
-function setO(o){ own = o; $("o-own").className = "tog" + (o === "Own" ? " sel" : ""); $("o-rent").className = "tog" + (o === "Rental" ? " sel" : ""); $("sup-box").style.display = o === "Rental" ? "block" : "none"; if (o !== "Rental") $("sup-in").value = ""; else if (!$("sup-in").value && eq && eq.company) $("sup-in").value = eq.company; }
+function fillSel(sel, list, ph, pre){
+  sel.innerHTML = '<option value="">' + ph + '</option>' + list.map(function(x){ return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join("") + '<option value="__o">Other (type name)</option>';
+  if (pre) { var m = list.filter(function(x){ return x.toLowerCase() === String(pre).toLowerCase(); })[0]; if (m) sel.value = m; }
+}
+function loadLists(){
+  rpc("supplier_list", {}).then(function(l){ SUPS = l || []; }).catch(function(){});
+  rpc("site_list", {}).then(function(l){ SITES = l || []; }).catch(function(){});
+}
+function supVal(){ return $("sup-sel").value === "__o" ? $("sup-in").value.trim() : $("sup-sel").value; }
+function supc(){ $("sup-in").style.display = $("sup-sel").value === "__o" ? "block" : "none"; if ($("sup-sel").value !== "__o") $("sup-in").value = ""; }
+function setO(o){ own = o; $("o-own").className = "tog" + (o === "Own" ? " sel" : ""); $("o-rent").className = "tog" + (o === "Rental" ? " sel" : ""); $("sup-box").style.display = o === "Rental" ? "block" : "none";
+  $("sup-in").value = ""; $("sup-in").style.display = "none";
+  if (o === "Rental") fillSel($("sup-sel"), SUPS, "Select supplier", eq && eq.company); }
 function setC(c){ cond = c; $("ph-box").style.display = c === "Defect" ? "block" : "none"; if (c !== "Defect") clearPh(); $("c-ok").className = "tog" + (c === "OK" ? " selok" : ""); $("c-is").className = "tog" + (c === "Defect" ? " selbad" : ""); }
 function submitEq(){
   if (busy || !eq) return;
@@ -365,12 +429,35 @@ function submitEq(){
   if (isIn) {
     if ($("op-in").value.trim().length < 2) return toast("Enter operator name", true);
     if (!own) return toast("Select Own or Rental", true);
-    if (own === "Rental" && $("sup-in").value.trim().length < 2) return toast("Enter supplier name", true);
+    if (own === "Rental" && supVal().length < 2) return toast("Select supplier", true);
   }
   busy = true; $("e-sub").disabled = true;
-  rpc("record_scan", { p_code: code, p_eq: eq.id, p_in: eq._act === "in", p_cond: cond, p_remarks: $("remarks").value, p_trailer: $("trailer").value, p_operator: isIn ? $("op-in").value : null, p_ownership: isIn ? own : null, p_supplier: isIn ? $("sup-in").value : null, p_photo: cond === "Defect" ? photo : null })
+  rpc("record_scan", { p_code: code, p_eq: eq.id, p_in: eq._act === "in", p_cond: cond, p_remarks: $("remarks").value, p_trailer: $("trailer").value, p_operator: isIn ? $("op-in").value : null, p_ownership: isIn ? own : null, p_supplier: isIn ? supVal() : null, p_photo: cond === "Defect" ? photo : null })
     .then(function(s){ busy = false; toast(eq._act === "in" ? "Checked in" : "Checked out"); eq = null; setTimeout(function(){ go("home"); }, 700); })
     .catch(function(e){ busy = false; $("e-sub").disabled = false; toast(e.message, true); });
+}
+
+/* ---------- trip ---------- */
+function setLd(l){ ld = l; $("l-s").className = "tog" + (l === "Soil" ? " fsel" : ""); $("l-r").className = "tog" + (l === "Rubble" ? " fsel" : ""); }
+function destc(){ $("t-dest-o").style.display = $("t-dest").value === "__o" ? "block" : "none"; if ($("t-dest").value !== "__o") $("t-dest-o").value = ""; }
+function destVal(){ return $("t-dest").value === "__o" ? $("t-dest-o").value.trim() : $("t-dest").value; }
+function renderTrip(){
+  if (!eq) return;
+  $("t-id").textContent = eq.id; $("t-name").textContent = eq.name || "";
+  $("t-proj").textContent = G.project; $("t-co").textContent = eq.company || "—"; $("t-pl").textContent = eq.plate || "—";
+  $("t-cap").textContent = eq.capacity ? eq.capacity + " m³" : "—"; $("t-n").textContent = eq.trips_today || 0; $("t-m").textContent = eq.m3_today ? Math.round(eq.m3_today) + " m³" : "—";
+  var ok = !!eq.is_truck;
+  $("t-note").textContent = ok ? "" : "Not a dump truck. Trips are for dump trucks only.";
+  $("t-form").style.display = ok ? "contents" : "none"; $("t-sub").disabled = !ok;
+  setLd("Soil"); fillSel($("t-dest"), SITES, "Select destination"); $("t-dest-o").value = ""; $("t-dest-o").style.display = "none";
+}
+function saveTrip(){
+  if (busy || !eq) return;
+  var d = destVal(); if (d.length < 2) return toast("Select destination", true);
+  busy = true; $("t-sub").disabled = true;
+  rpc("record_trip", { p_code: code, p_eq: eq.id, p_load: ld, p_dest: d })
+    .then(function(){ busy = false; toast("Trip recorded"); eq = null; loadLists(); setTimeout(function(){ go("home"); }, 700); })
+    .catch(function(e){ busy = false; $("t-sub").disabled = false; toast(e.message, true); });
 }
 
 /* ---------- fuel ---------- */
@@ -444,7 +531,20 @@ $("m-code").addEventListener("keydown", function(e){ if (e.key === "Enter") manu
 
 /* ---------- dashboard (managers only) ---------- */
 function setP(i){ per = i; Array.prototype.forEach.call($("d-seg").children, function(b, n){ b.className = "tog" + (n === i ? " sel" : ""); }); loadDash(); }
+function renderTripDash(d){
+  var sel = $("d-proj"), cur = sel.value;
+  if (sel.options.length !== d.projects.length + 1) { sel.innerHTML = '<option value="">All Projects</option>' + d.projects.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join(""); sel.value = cur; }
+  $("d-sub").textContent = "Trips";
+  var k = [[d.trips, "Trips", "#8A5A00"], [d.trucks, "Trucks", "#0F2A44"], [d.m3 != null ? Math.round(d.m3) + " m³" : "—", "Soil", "#0F2A44"]];
+  $("d-k").innerHTML = k.map(function(x){ return '<div class="stat"><b style="color:' + x[2] + '">' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join("");
+  $("d-ct").textContent = "Trips per Day"; $("d-lt").textContent = "Trips by Truck"; $("d-at").textContent = "Recent Trips";
+  $("d-b").innerHTML = bars(d.by_day.map(function(x){ return [wd(x.d), x.n]; }));
+  $("d-r").innerHTML = d.by_truck.length ? d.by_truck.map(function(m){ return '<div class="r"><b>' + esc(m.id) + ' · ' + esc(m.name) + (m.plate ? " · " + esc(m.plate) : "") + '</b><span>' + m.n + (m.m3 != null ? " · " + Math.round(m.m3) + " m³" : "") + '</span></div>'; }).join("") : '<div class="empty">No data</div>';
+  $("d-a").innerHTML = d.recent.length ? d.recent.map(function(x){ return '<div class="r" style="align-items:flex-start"><b>' + esc(x.eq) + ' · ' + esc(x.name) + '<br><span style="font-weight:400">' + esc(x.load) + ' · ' + esc(x.dest) + ' · ' + esc(x.by || "—") + '</span></b><span>' + esc(fmt(x.at)) + '</span></div>'; }).join("") : '<div class="empty">No trips</div>';
+}
 function loadDash(){
+  if (md === "trip") { rpc("trip_dashboard", { p_code: code, p_project: $("d-proj").value || null, p_days: DAYSN[per] }).then(renderTripDash).catch(function(e){ toast(e.message, true); }); return; }
+  $("d-at").textContent = "Recent Activity";
   rpc("dashboard", { p_code: code, p_project: $("d-proj").value || null, p_days: DAYSN[per] }).then(renderDash).catch(function(e){ toast(e.message, true); });
   rpc("activity", { p_code: code, p_project: $("d-proj").value || null, p_days: DAYSN[per] }).then(function(a){
     $("d-a").innerHTML = a.length ? a.map(function(x){ return '<div class="r" style="align-items:flex-start"><b>' + esc(x.eq) + ' · ' + esc(x.name) + '<br><span style="font-weight:400">' + esc(x.kind) + (x.detail ? " · " + esc(x.detail) : "") + ' · ' + esc(x.by || "—") + '</span></b><span>' + esc(fmt(x.at)) + (x.photo ? '<br><a href="#" onclick="viewPh(\'' + esc(x.sid) + '\');return false" style="color:#0F2A44" aria-label="Photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></a>' : '') + '</span></div>'; }).join("") : '<div class="empty">No activity</div>';
@@ -523,8 +623,7 @@ function start(){
   rpc("guard_info", { p_code: code }).then(function(g){
     G = g; setupInstall();
     $("h-name").textContent = "Hello, " + String(g.name).split(" ")[0]; $("h-proj").textContent = g.project; $("s-proj").textContent = g.project; $("hi-proj").textContent = g.project;
-    $("nav-dash").style.display = "flex";
-    $("fab").innerHTML = ICON_FUEL;
+      $("fab").innerHTML = ICON_MENU; loadLists();
     var e = qs.get("e"); if (e) { go("home"); openEq(e.trim()); } else go("home");
   }).catch(function(){ try { localStorage.removeItem("gcode"); } catch(e) {} code = ""; $("bad-msg").textContent = $("b-mgr").style.display === "block" ? "Code not valid. Try again." : "Select your project and enter your name"; loadProjects(); go("bad"); });
 }
